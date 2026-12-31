@@ -16,25 +16,47 @@ PACE = {1: .6, 2: 1.0, 3: 1.24, 4: 1.55}
 
 
 def tray(n, kind, name, color, left):
-    return {"id": str(n), "tray_type": kind, "tray_sub_brands": name, "tray_color": color + "FF", "remain": left, "tray_weight": "1000", "tag_uid": "DEMO00000000000%d" % (n + 1)}
+    return {"id": str(n), "tray_type": kind, "tray_sub_brands": name, "tray_info_idx": name, "nozzle_temp_max": "240", "tray_color": color + "FF", "remain": left, "tray_weight": "1000", "tag_uid": "DEMO00000000000%d" % (n + 1)}
 
 
 START = {
     "gcode_state": "RUNNING", "subtask_name": "Twisted Planter", "gcode_file": "Twisted Planter.gcode.3mf", "task_id": "1", "total_layer_num": LAYERS, "layer_num": 0, "mc_percent": 0,
     "mc_remaining_time": MINUTES, "nozzle_temper": 220.0, "nozzle_target_temper": 220.0, "bed_temper": 55.0, "bed_target_temper": 55.0, "device": {"ctc": {"info": {"temp": 32}}},
-    "spd_lvl": 2, "stg_cur": 0, "cooling_fan_speed": "15", "big_fan1_speed": "10", "big_fan2_speed": "6", "lights_report": [{"node": "chamber_light", "mode": "on"}], "nozzle_diameter": "0.4", "print_error": 0,
+    "spd_lvl": 2, "stg_cur": 0, "cooling_fan_speed": "15", "big_fan1_speed": "10", "big_fan2_speed": "6", "lights_report": [{"node": "chamber_light", "mode": "on"}], "nozzle_diameter": "0.4", "print_error": 0, "hms": [], "home_flag": 0,
     "ams": {"tray_now": "0", "tray_exist_bits": "f", "ams": [{"id": "0", "humidity": "4", "humidity_raw": "18", "temp": "24.5", "dry_time": 0, "tray": [
-        tray(0, "PLA", "PLA Basic", "12A5A5", 64), tray(1, "PLA", "PLA Matte", "F2EFE6", 91), tray(2, "PETG", "PETG HF", "3F6FD9", 38), tray(3, "PLA", "PLA Silk", "E8792B", 9)]}]},
+        tray(0, "PLA", "PLA Basic", "12A5A5", 64), tray(1, "PLA", "PLA Matte", "F2EFE6", 91), tray(2, "PETG", "PETG HF", "3F6FD9", 38), tray(3, "PLA", "PLA Basic", "12A5A5", 88)]}]},
 }
 
 
 class DemoPrinter:
-    connected, error = True, ""
-
     def __init__(self, done=.58):
-        self.state, self.lock = copy.deepcopy(START), threading.RLock()
-        self.done, self.then, self.wait = done, time.time(), 0.0
-        self.tick(self.then)
+        self.lock = threading.RLock()
+        self.begin(done)
+
+    def begin(self, done=.58):
+        with self.lock:
+            self.state, self.connected, self.error, self.fault = copy.deepcopy(START), True, "", False
+            self.done, self.then, self.wait = done, time.time(), 0.0
+            self.tick(self.then)
+
+    @property
+    def told(self):
+        return self.then
+
+    def power_off(self):
+        with self.lock:
+            self.tick()
+            self.connected, self.error, self.fault = False, "the printer has no power", False
+
+    def overheat(self):
+        """A pretend fault: the nozzle's heater is stuck on."""
+        self.fault = True
+
+    def jam(self):
+        """The real codes for "Failed to pull back the AMS A Slot 1 filament from the Toolhead"."""
+        with self.lock:
+            if self.state["gcode_state"] == "RUNNING":
+                self.state.update(gcode_state="PAUSE", stg_cur=0, print_error=0x07008004, hms=[{"attr": 0x07007000, "code": 0x00020004}])
 
     def start(self):
         pass
@@ -46,6 +68,8 @@ class DemoPrinter:
         """Move the pretend print along to `now`."""
         with self.lock:
             now = now or time.time()
+            if not self.connected:
+                return
             s, gone, self.then = self.state, max(0, now - self.then), now
             if s["gcode_state"] == "RUNNING":
                 self.done += gone * FAST / 60 / MINUTES * PACE[s["spd_lvl"]]
@@ -63,6 +87,9 @@ class DemoPrinter:
                 goal = s[k + "_target_temper"] or 30
                 have = s[k + "_temper"] + (goal - s[k + "_temper"]) * min(1, gone / 6)
                 s[k + "_temper"] = round(have + (.4 * math.sin(now / 3 + off) if abs(goal - have) < 2 else 0), 1)
+            if self.fault:
+                s["nozzle_temper"] = round(min(self.hot + gone * 14, 380), 1)
+            self.hot = s["nozzle_temper"]
             s.update(layer_num=min(LAYERS, int(self.done * LAYERS)), mc_percent=int(self.done * 100), mc_remaining_time=math.ceil((1 - self.done) * MINUTES / PACE[s["spd_lvl"]]))
 
     def command(self, name, value=None):
@@ -73,7 +100,9 @@ class DemoPrinter:
             if name == "pause" and s["gcode_state"] == "RUNNING":
                 s.update(gcode_state="PAUSE", stg_cur=16)
             elif name == "resume" and s["gcode_state"] == "PAUSE":
-                s.update(gcode_state="RUNNING", stg_cur=0)
+                s.update(gcode_state="RUNNING", stg_cur=0, print_error=0, hms=[])
+            elif name == "backup":
+                s["home_flag"] = s["home_flag"] | 1024 if value else s["home_flag"] & ~1024
             elif name == "speed":
                 s["spd_lvl"] = value
             elif name == "light":
@@ -85,6 +114,20 @@ class DemoPrinter:
         self.tick()
         with self.lock:
             return copy.deepcopy(self.state)
+
+
+class DemoPlug:
+    """A smart plug that only exists here. Switching it off takes the demo printer's power away."""
+    host, auto = "demo", True
+
+    def __init__(self, printer):
+        self.printer = printer
+
+    def status(self):
+        return {"on": self.printer.connected, "watts": 118 if self.printer.connected else 0}
+
+    def cut(self):
+        self.printer.power_off()
 
 
 class DemoCamera(Camera):

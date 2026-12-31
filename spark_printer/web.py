@@ -5,6 +5,7 @@ Safe by default:
 - with --lan every request needs the key printed at startup, so other people on your network can't use it
 - requests that arrive under a strange host name are refused (stops DNS rebinding from web pages)
 - actions need a header a web page on another site can't send (stops cross-site clicks)
+- a small device that can only call an address gets its own path with its own key (App.keyed), good for that one thing
 - the page itself may only talk to this server: the browser enforces that with the Content-Security-Policy below
 """
 import argparse
@@ -50,12 +51,17 @@ class App:
         self.name, self.web = name, Path(web_dir).resolve()
         self.folders = {"/": self.web}
         self.routes = {}
+        self.keys = {}
         self.key = None
         self.hosts = {"localhost"}
         self.csp = CSP % extra_images
 
     def route(self, method, path, fn):
         self.routes[(method, path)] = fn
+
+    def keyed(self, path, fn, allowed):
+        """GET or POST with ?key=... or "Authorization: Bearer ...". allowed(key) decides; nothing else about the call can stop it."""
+        self.keys[path] = (fn, allowed)
 
     def folder(self, prefix, path):
         self.folders[prefix] = Path(path).resolve()
@@ -133,6 +139,8 @@ def make_handler(app):
         def run(self, method):
             u = urllib.parse.urlsplit(self.path)
             path, query = urllib.parse.unquote(u.path), urllib.parse.parse_qs(u.query)
+            if path in app.keys and method in ("GET", "POST"):
+                return self.by_key(method, path, query)
             if not self.allowed(query):
                 return
             body = None
@@ -153,26 +161,41 @@ def make_handler(app):
                     return self.fail(400, "expected a JSON object")
             fn = app.routes.get((method, path))
             if fn:
-                try:
-                    out = fn(Request(self, path, query, body))
-                except Error as e:
-                    return self.fail(e.code, str(e))
-                except (BrokenPipeError, ConnectionResetError):
-                    raise
-                except Exception as e:  # a bug must show up as an error on the page, not as a hung request
-                    print("error in %s: %r" % (path, e), file=sys.stderr, flush=True)
-                    return self.fail(500, "%s: %s" % (type(e).__name__, e))
-                if out is None:
-                    return
-                if isinstance(out, tuple):
-                    return self.send(200, out[0], out[1])
-                return self.send(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
+                return self.answer(fn, path, query, body)
             if method != "GET":
                 return self.fail(404, "not found")
             f = app.file_for(path)
             if not f:
                 return self.fail(404, "not found")
             self.file(f)
+
+        def by_key(self, method, path, query):
+            fn, allowed = app.keys[path]
+            self.close_connection = True
+            if not allowed(query.get("key", [""])[0] or (self.headers.get("Authorization") or "").partition("Bearer ")[2]):
+                return self.fail(401, "wrong key")
+            self.connection.settimeout(3)
+            try:                                            # a device may send any kind of body, half of one, or none
+                body = json.loads(self.rfile.read(min(int(self.headers.get("Content-Length") or 0), 100_000)))
+            except (ValueError, OSError):
+                body = {}
+            self.answer(fn, path, query, body if isinstance(body, dict) else {})
+
+        def answer(self, fn, path, query, body):
+            try:
+                out = fn(Request(self, path, query, body))
+            except Error as e:
+                return self.fail(e.code, str(e))
+            except (BrokenPipeError, ConnectionResetError):
+                raise
+            except Exception as e:  # a bug must show up as an error on the page, not as a hung request
+                print("error in %s: %r" % (path, e), file=sys.stderr, flush=True)
+                return self.fail(500, "%s: %s" % (type(e).__name__, e))
+            if out is None:
+                return
+            if isinstance(out, tuple):
+                return self.send(200, out[0], out[1])
+            self.send(200, json.dumps(out, ensure_ascii=False).encode(), "application/json")
 
         def file(self, f):
             st = f.stat()
@@ -271,4 +294,4 @@ def serve(srv):
         srv.server_close()
 
 
-__all__ = ["App", "Error", "Request", "add_arguments", "argparse", "serve", "start"]
+__all__ = ["App", "Error", "Request", "add_arguments", "argparse", "lan_address", "serve", "start"]

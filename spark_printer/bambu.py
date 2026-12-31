@@ -48,6 +48,8 @@ def command(name, value=None):
         return {"print": {"command": name}}
     if name == "speed" and value in SPEEDS:
         return {"print": {"command": "print_speed", "param": str(value)}}
+    if name == "backup" and isinstance(value, bool):
+        return {"print": {"command": "print_option", "auto_switch_filament": value}}
     if name == "light" and isinstance(value, bool):
         return {"system": {"command": "ledctrl", "led_node": "chamber_light", "led_mode": "on" if value else "off", "led_on_time": 500, "led_off_time": 500, "loop_times": 0, "interval_time": 0}}
     if name in FANS and isinstance(value, int) and not isinstance(value, bool) and 0 <= value <= 100:
@@ -89,6 +91,7 @@ class Link:
         self.host, self.port, self.serial, self.code = config["host"], port, config["serial"], config["access_code"]
         self.state, self.lock = {}, threading.RLock()
         self.sock, self.connected, self.error, self.heard = None, False, "", 0.0
+        self.told = 0.0                                                     # when the printer last reported its state
         self.seq, self.replies, self.answered = int(time.time()) % 100000, {}, threading.Condition()
         self.closing = threading.Event()
 
@@ -158,6 +161,7 @@ class Link:
         if isinstance(p, dict) and p.get("command") == "push_status":
             with self.lock:
                 merge(self.state, p)
+                self.told = time.time()
             return
         for v in message.values():
             if isinstance(v, dict) and "sequence_id" in v:
@@ -236,7 +240,7 @@ def spools(st):
             known, chip = bool(t.get("tray_type")), bool((t.get("tag_uid") or "").strip("0"))
             left, weight = whole(t.get("remain", -1)), whole(t.get("tray_weight"))
             slots.append({"name": "ABCD"[unit % 4] + str(whole(t.get("id")) + 1), "loaded": known or bool(there >> n & 1), "type": t.get("tray_type") or "",
-                          "label": t.get("tray_sub_brands") or t.get("tray_type") or "", "color": color(t.get("tray_color")) if known else None,
+                          "label": t.get("tray_sub_brands") or t.get("tray_type") or "", "filament": t.get("tray_info_idx") or "", "max_temp": whole(t.get("nozzle_temp_max")) or None, "color": color(t.get("tray_color")) if known else None,
                           "left": left if chip and 0 <= left <= 100 else None, "grams": round(weight * left / 100) if chip and weight and left >= 0 else None, "active": n == now})
         level, pct = whole(u.get("humidity")), number(u.get("humidity_raw"))
         out.append({"name": "AMS " + "ABCD"[unit % 4], "slots": slots, "temp": number(u.get("temp"), 1), "humidity": pct if pct else None,
@@ -263,5 +267,5 @@ def view(st):
                       "chamber": [whole(room) & 0xFFFF if number(room) and number(room) > 5 else None, None]},           # printers without a chamber sensor report 5
             "speed": whole(st.get("spd_lvl")), "light": lights.get("chamber_light") == "on" if "chamber_light" in lights else None,
             "fans": {"part": fan("cooling_fan_speed"), "aux": fan("big_fan1_speed"), "chamber": fan("big_fan2_speed")}, "ams": spools(st),
-            "nozzle_size": str(st.get("nozzle_diameter") or ""), "problem": error_code(st.get("print_error")),
+            "backup_on": bool(whole(st["home_flag"]) >> 10 & 1) if "home_flag" in st else None, "nozzle_size": str(st.get("nozzle_diameter") or ""), "problem": error_code(st.get("print_error")),
             "job_key": "%s|%s|%s" % (st.get("task_id"), st.get("subtask_name"), st.get("gcode_file"))}

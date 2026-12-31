@@ -1,4 +1,5 @@
 import io
+import ipaddress
 import sys
 import unittest
 import zipfile
@@ -32,7 +33,7 @@ class Report(unittest.TestCase):
     def test_values(self):
         v = bambu.view(demo.DemoPrinter(.5).snapshot())
         self.assertEqual((v["state"], v["layer"], v["layers"], v["percent"], v["fans"]), ("printing", 206, 412, 50, {"part": 100, "aux": 67, "chamber": 40}))
-        self.assertEqual([(s["name"], s["left"], s["active"]) for s in v["ams"][0]["slots"]], [("A1", 64, True), ("A2", 91, False), ("A3", 38, False), ("A4", 9, False)])
+        self.assertEqual([(s["name"], s["left"], s["active"]) for s in v["ams"][0]["slots"]], [("A1", 64, True), ("A2", 91, False), ("A3", 38, False), ("A4", 88, False)])
 
     def test_active_spool(self):
         self.assertEqual(bambu.active_slot({"ams": {"tray_now": "5"}}), 5)
@@ -98,7 +99,7 @@ class Config(unittest.TestCase):
 
     def test_check(self):
         server.check_config(self.GOOD)
-        for bad in ({"host": "8.8.8.8"}, {"host": "192.168.1.50 -x"}, {"serial": ""}, {"access_code": 12345678}, {"access_code": "a@b"}, {"camera": "maybe"}):
+        for bad in ({"host": str(ipaddress.ip_address(2 ** 27))}, {"host": "192.168.1.50 -x"}, {"serial": ""}, {"access_code": 12345678}, {"access_code": "a@b"}, {"camera": "maybe"}):
             with self.assertRaises(SystemExit, msg=bad):
                 server.check_config({**self.GOOD, **bad})
 

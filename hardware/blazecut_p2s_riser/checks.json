@@ -1,0 +1,67 @@
+{
+ "tube_overlap_mm3": {
+  "470.0": 0.0,
+  "477.5": 0.0,
+  "480.0": 0.0,
+  "488.0": 0.0
+ },
+ "room_past_the_far_end_mm": 11.1,
+ "riser_over_the_chamber_below_the_shelves_mm3": 0.0,
+ "tube_below_the_shelves_mm3": 0.0,
+ "gap_over_the_27mm_filament_tube_claim_mm": 6.0,
+ "metal_end_to_glass_mm": 6.5,
+ "glass_overlap_mm3": 0.0,
+ "tie_spacing_mm": 432.0,
+ "window_blocked_mm3": 0.0,
+ "wall_behind_the_gauge_solid_pct": 100.0,
+ "wall_behind_the_far_end_solid_pct": 100.0,
+ "height_mm": 69.5,
+ "height_in": 2.74,
+ "parts": {
+  "front_left": {
+   "valid": true,
+   "cm3": 150.0,
+   "size_mm": [
+    194.9,
+    180.9,
+    69.5
+   ]
+  },
+  "front_right": {
+   "valid": true,
+   "cm3": 119.8,
+   "size_mm": [
+    194.9,
+    180.9,
+    69.5
+   ]
+  },
+  "back_left": {
+   "valid": true,
+   "cm3": 111.1,
+   "size_mm": [
+    194.9,
+    180.9,
+    69.5
+   ]
+  },
+  "back_right": {
+   "valid": true,
+   "cm3": 171.5,
+   "size_mm": [
+    194.9,
+    180.9,
+    69.5
+   ]
+  },
+  "key": {
+   "valid": true,
+   "cm3": 6.0,
+   "size_mm": [
+    13.6,
+    8.6,
+    65.6
+   ]
+  }
+ }
+}

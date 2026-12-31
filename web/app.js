@@ -24,16 +24,27 @@ function doneAt(minutes) {
   return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) + (days === 1 ? ' tomorrow' : days > 1 ? d.toLocaleDateString('en-US', { weekday: 'long' }).replace(/^/, ' ') : '');
 }
 
+const POWER = { on: 'The power is still on', cutting: 'Cutting the power…', off: 'The printer\'s power is off', failed: 'The power is NOT cut. Pull the plug by hand' };
+function alarm(a) {
+  $('#alarm').hidden = !a; document.title = a ? 'FIRE ALARM · Spark Printer' : 'Spark Printer';
+  if (!a) return;
+  $('#alarm').classList.toggle('off', a.power === 'off');
+  set($('#why'), a.why); set($('#power'), POWER[a.power] + (a.power !== 'off' && a.error ? ': ' + a.error : '') + '. Go and look, and call the fire department if there is a fire.');
+}
+
 function draw() {
+  alarm(s.alarm);
   $('#demo').hidden = !s.demo; if (s.demo) set($('#demo'), `Demo printer, ${s.fast}× speed`);
   const known = 'state' in s, dead = !s.online;
-  $('#trouble').hidden = !(dead && s.error || s.problem);
+  $('#trouble').hidden = s.alarm?.power === 'off' || !(dead && s.error || s.problem);
   $('#trouble').textContent = dead && s.error ? s.error[0].toUpperCase() + s.error.slice(1) + '. Trying again.' : s.problem ? `The printer reports a problem: ${s.problem}` : '';
   const [word, tone] = dead ? [s.error ? 'Offline' : 'Connecting', s.error ? 'bad' : ''] : WORD[s.state] || WORD.unknown;
   $('#state').className = 'pill ' + tone; set($('#state'), !dead && s.stage && s.state !== 'paused' ? s.stage : word);
   if (!known) return;
   const busy = ['printing', 'paused', 'preparing'].includes(s.state);
   $('#light').hidden = s.light === null; $('#light').setAttribute('aria-pressed', !!s.light);
+  $('#temps').classList.toggle('stale', dead);
+  if (dead) { $('#nopic').hidden = false; set($('#nopic'), 'No picture while the printer is offline'); }
   $('#cam').classList.toggle('dark', !!s.demo && !s.light);
   set($('#name'), s.job || 'No print'); set($('#layer'), s.layers ? `Layer ${s.layer} of ${s.layers}` : '');
   $('#pct').innerHTML = `${s.percent}<small>%</small>`; $('#bar i').style.width = s.percent + '%'; $('#bar').setAttribute('aria-valuenow', s.percent);
@@ -105,12 +116,41 @@ uci commit firewall && service firewall reload</pre>
     <p>The printer sets its clock over the internet (NTP, UDP port 123). With everything blocked its clock can drift; if that bothers you, allow only that port.</p></div></section>
   <section class="glass step"><i>5</i><div><h3>Close the door on your computer too</h3><p>The rule above covers the printer, not your slicer. In Bambu Studio, sign out of your account and add the printer by its address and access code, so files go straight to it. The Bambu Handy app stops working: it only knows the cloud.</p></div></section>
   <section class="glass step"><i>6</i><div><h3>Check it</h3><ul><li>Bambu Handy says the printer is offline.</li><li>The rule's counter goes up now and then: that is the printer trying and failing.</li><li>This page still shows the printer.</li></ul></div></section>
-  <section class="glass step"><i>?</i><div><h3>What this app talks to</h3><p>Only the printer${p.demo ? ' you name in config.json' : ` at ${ip}`}. The page itself is not allowed to load anything from anywhere else.</p>
+  <section class="glass step"><i>?</i><div><h3>What this app talks to</h3><p>Only the printer${p.demo ? ' you name in config.json' : ` at ${ip}`}, and the smart plug and microphone if you add them there. The page itself is not allowed to load anything from anywhere else.</p>
     <table><tr><th>Port</th><th>What for</th></tr><tr><td class="num">8883</td><td>Status and buttons</td></tr><tr><td class="num">${p.demo ? '322 or 6000' : p.camera_port}</td><td>Camera</td></tr><tr><td class="num">990</td><td>The plate picture, read from the print file. The file's data comes over a second port the printer picks (50000 to 50100).</td></tr></table></div></section>`;
 }
+/* ---------------- safety ---------------- */
+let z = null, sure = 0;
+const ago = t => { const m = Math.round((Date.now() / 1000 - t) / 60), d = new Date(t * 1000); return m < 1 ? 'Now' : m < 60 ? m + ' min ago' : d.toLocaleString('en-US', { ...(m > 720 ? { month: 'short', day: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' }); };
+async function safety(body) {
+  try { z = await ask('api/safety', body); } catch (e) { if (body) toast(e.message); return; }
+  const p = z.plug, a = z.ams, cuts = p && p.auto && !p.error;
+  $('#watching').className = 'pill ' + (z.alarm || !z.watching ? 'bad' : z.online && cuts ? 'ok' : 'warn'); set($('#watching'), z.alarm ? 'Alarm' : !z.watching ? 'Not running' : !z.online ? 'Printer offline' : cuts ? 'Watching' : "Can't cut the power");
+  $('#limits').classList.toggle('stale', !z.online);
+  $('#limits').innerHTML = s.temps ? [['Nozzle', s.temps.nozzle[0], 320], ['Bed', s.temps.bed[0], 120], ['Chamber', s.temps.chamber[0], 70]].filter(x => x[1] !== null).map(([w, now, max]) =>
+    `<div class="gauge ${now > max ? 'hot' : ''}"><span>${w}</span><i style="--v:${Math.min(100, now / max * 100)}%"></i><b class="num">${f(now)}°F</b><small class="num">limit ${f(max)}°F</small></div>`).join('') : '';
+  set($('#plug'), !p ? 'Not set up. Nothing can cut the power yet. The README shows how.' : p.error ? p.error[0].toUpperCase() + p.error.slice(1) : (p.on ? 'On' : 'Off. Switch it on at the plug itself when it is safe') + (p.on && p.watts !== null ? `, ${p.watts} W` : '') + (p.on ? p.auto ? '. Cuts by itself.' : '. Cuts only when you press the button.' : '.'));
+  $('#plug').classList.toggle('low', !p || !!p.error);
+  $('#cut').hidden = !p; if (Date.now() > sure) set($('#cut'), 'Cut the power');
+  const e = z.ear;
+  set($('#ear'), [e ? e.hearing ? 'The microphone is listening.' : 'The microphone hears nothing' + (e.error ? ': ' + e.error : '') + '.' : s.demo ? 'Listening on the demo\'s microphone.' : '', z.detector ? z.tested ? 'Last test call: ' + ago(z.tested).toLowerCase() + '.' : 'A detector can call in too. No test call yet.' : '', !e && !z.detector && !s.demo ? 'Not set up.' : ''].filter(Boolean).join(' '));
+  $('#ear').classList.toggle('low', !!e && !e.hearing);
+  $('#tries').hidden = !s.demo;
+  $('#events').innerHTML = z.events.map(x => `<li class="${x.tone}"><span>${esc(x.words)}</span><small class="num">${ago(x.at)}</small></li>`).join('') || '<li><span class="dim">Nothing so far.</span></li>';
+  set($('#resume'), !a ? '' : !a.auto_resume ? 'Off. Turn it on in config.json.' : a.phase === 'waiting' ? `The AMS couldn't pull the filament back. Resuming in ${a.resumes_in} s.` : a.phase === 'resumed' ? 'Resumed. Checking that it holds.' : a.phase === 'gave_up' ? 'This one needs you.' : 'On. If the AMS can\'t pull a filament back, it taps Resume for you, twice at most.');
+  $('#leave').hidden = a?.phase !== 'waiting';
+  set($('#spare'), !a ? '' : (a.ready.length ? `${a.ready.join(' and ')} can take over when this spool runs out` : 'No identical spool is loaded') + (a.ready.length ? a.backup_on ? '.' : a.backup_on === false ? ', but Filament Backup is off.' : '.' : '.'));
+  s.alarm = z.alarm; alarm(z.alarm);
+}
+$('#clear').onclick = () => safety({ do: 'clear' }).then(load);
+$('#leave').onclick = () => safety({ do: 'leave' });
+$('#cut').onclick = () => { if (Date.now() < sure) { sure = 0; safety({ do: 'cut' }).then(load); } else { sure = Date.now() + 4000; $('#cut').textContent = 'Tap again to cut'; } };
+$('#tries').onclick = e => { const b = e.target.closest('button'); if (b) safety({ do: b.dataset.do }).then(load); };
+setInterval(() => { if (!document.hidden && !$('#safety').hidden) safety(); }, 1000);
+
 $('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
   for (const x of $('#tabs').children) x.setAttribute('aria-selected', x === b);
-  $('#now').hidden = b.dataset.tab !== 'now'; $('#private').hidden = b.dataset.tab !== 'private'; if (b.dataset.tab === 'private') guide().catch(x => toast(x.message)); watch(); scrollTo(0, 0); };
+  $('#now').hidden = b.dataset.tab !== 'now'; $('#private').hidden = b.dataset.tab !== 'private'; $('#safety').hidden = b.dataset.tab !== 'safety'; if (b.dataset.tab === 'safety') safety(); if (b.dataset.tab === 'private') guide().catch(x => toast(x.message)); watch(); scrollTo(0, 0); };
 
 async function load() {
   try { s = await ask('api/status'); } catch { s = { ...s, online: false, error: 'the Spark Printer server stopped' }; }

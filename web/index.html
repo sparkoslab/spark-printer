@@ -13,8 +13,12 @@
 <header>
   <h1 class="grow">Printer</h1>
   <span class="pill plain" id="demo" hidden></span>
-  <nav class="seg" id="tabs" role="tablist"><button role="tab" data-tab="now" aria-selected="true">Now</button><button role="tab" data-tab="private" aria-selected="false">Keep it private</button></nav>
+  <nav class="seg" id="tabs" role="tablist"><button role="tab" data-tab="now" aria-selected="true">Now</button><button role="tab" data-tab="safety" aria-selected="false">Safety</button><button role="tab" data-tab="private" aria-selected="false">Keep it private</button></nav>
 </header>
+<section id="alarm" class="glass" role="alert" hidden>
+  <svg class="i" viewBox="0 0 24 24"><path d="M12 3c1 4 5 5.500 5 10.200a5 5 0 0 1-10 0c0-2.800 1.800-4 2-6.200 1.200.8 2 2 2.300 3.200C12.400 8.400 12.300 5.600 12 3Z"/></svg>
+  <div class="grow"><h2 id="why"></h2><p id="power"></p></div><button id="clear">All clear</button>
+</section>
 <p id="trouble" class="glass" role="alert" hidden></p>
 
 <main id="now">
@@ -40,6 +44,25 @@
       <div class="seg" id="speed"><button data-v="1">Silent</button><button data-v="2">Standard</button><button data-v="3">Sport</button><button data-v="4">Ludicrous</button></div></div>
     <div class="glass pad" id="fans"><h3>Fans</h3></div>
     <div id="ams"></div>
+  </section>
+</main>
+
+<main id="safety" hidden>
+  <section class="left">
+    <div class="glass card" id="fire"><div class="row"><h2 class="grow">Fire watch</h2><span class="pill" id="watching"></span></div>
+      <p class="dim">If the printer gets too hot or a smoke alarm sounds, this computer switches off the printer's smart plug.</p>
+      <div id="limits"></div></div>
+    <div class="glass card"><div class="row"><div class="grow"><h3>Smart plug</h3><p id="plug" class="dim num"></p></div><button id="cut" class="danger">Cut the power</button></div>
+      <div class="row line"><div class="grow"><h3>Smoke alarm</h3><p id="ear" class="dim"></p></div></div></div>
+    <div class="glass card" id="tries" hidden><h3>Try it on the demo printer</h3><div class="row wrap"><button data-do="smoke">Sound a smoke alarm</button><button data-do="overheat">Overheat the nozzle</button><button data-do="jam">Jam the AMS</button><button data-do="begin" class="plain">Start over</button></div></div>
+    <div class="glass card"><h3>What happened</h3><ol id="events"></ol></div>
+  </section>
+  <section class="right">
+    <div class="glass card"><div class="row"><h3 class="grow">AMS guard</h3></div>
+      <div class="row line"><div class="grow"><b>Resume after a false jam</b><p id="resume" class="dim"></p></div><button id="leave" hidden>Leave it paused</button></div>
+      <div class="row line"><div class="grow"><b>Backup spool</b><p id="spare" class="dim"></p></div></div></div>
+    <figure class="glass tube"><img src="riser.jpg" alt="A clear frame between the printer and its glass lid holds a red fire tube from corner to corner"><figcaption><h3>The part that puts a fire out</h3>
+      <p class="dim">A BlazeCut tube bursts by itself where the flames are. It needs no power and no app. Our printed frame holds it under the P2S's glass lid.</p><p class="dim">Files: <code>hardware/blazecut_p2s_riser</code><br>Steps: <code>docs/BLAZECUT_FIRE_SAFETY.md</code></p></figcaption></figure>
   </section>
 </main>
 

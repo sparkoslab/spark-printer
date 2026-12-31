@@ -1,6 +1,6 @@
 # Spark Printer
 
-Watch and steer a Bambu Lab printer from your own computer, with the cloud switched off. No account, no app store, nothing to install besides Python.
+Watch, steer and guard a Bambu Lab printer from your own computer, with the cloud switched off. No account, no app store, nothing to install besides Python.
 
 ![Spark Printer](docs/desktop.jpg)
 
@@ -24,9 +24,64 @@ Open <http://localhost:8331>. Python 3.9 or newer is all it needs. If that port 
 - Every AMS spool: color, material and how much is left
 - The picture of the plate, taken out of the print file
 - Pause, resume, four speeds, three fans and the light
+- **Fire watch:** cuts the printer's power through a smart plug when a smoke alarm sounds or the temperatures go wrong
+- **AMS guard:** taps Resume after a false AMS jam, and keeps an identical spool ready to take over
 - A page called **Keep it private**: six steps, with ready-made firewall rules, that keep print files, camera and status inside your home
 
 ![Keep it private](docs/private.jpg)
+
+## Fire watch
+
+![Safety](docs/safety.jpg)
+
+In the demo, open **Safety** and press **Sound a smoke alarm**. For your own printer, add the parts you have to `config.json`:
+
+```json
+"fire": {
+  "plug": {"type": "shelly", "host": "the plug's address"},
+  "ear": "mic"
+}
+```
+
+| Part | What it is |
+|---|---|
+| `plug` | The smart plug the printer is plugged into. `shelly` (Plus, Pro, Gen3 and newer), `shelly1` (first generation) or `tasmota`. No password on the plug, and rated for the watts on your printer's label. Add `"auto_cut": false` if it should only cut when you press the button. |
+| `ear` | A microphone that listens for a smoke alarm's three-beep signal. `"mic"`, `"mic:NAME"`, or the `rtsp://` address of a camera at home. Needs ffmpeg. No sound is kept or sent. |
+| Your own detector | Any smoke detector or home system that can call a web address. Start with `--lan`: it prints the address to call. |
+
+It cuts the power when:
+
+- a smoke alarm is heard for two full rounds, about 7 seconds, or a detector calls
+- the nozzle passes 608°F, the bed 248°F or the chamber 158°F (higher if the printer was told to go higher)
+- the nozzle is 45°F hotter than it was told, hotter than its filament allows, and still climbing for 30 seconds
+- a heater climbs for a minute although it is off
+
+Then it asks the plug whether it is really off. If not, it keeps trying for two minutes and says so on the page.
+
+**Try it before you trust it.** Call the detector's address with `&test=1`, press **Cut the power** once with nothing printing, and press the test button on your smoke alarm. That last one does cut the power.
+
+**What it can't do:** put out a fire, call anyone or send a message to your phone. It needs this computer, your network and the plug to work. An alarm that uses the low 520 Hz sound isn't heard. It is not a certified safety device, so keep a real smoke alarm in the room.
+
+**The part that puts a fire out** is a tube that needs no power at all: [a printed 2.7 in riser for the P2S](docs/BLAZECUT_FIRE_SAFETY.md) holds a BlazeCut T045FK under the glass lid. STL, STEP and the source are in [`hardware/blazecut_p2s_riser`](hardware/blazecut_p2s_riser).
+
+![The riser](docs/riser.jpg)
+
+## AMS guard
+
+```json
+"ams": {"auto_resume": true, "backup": true}
+```
+
+- **`auto_resume`**: sometimes the AMS can't pull a filament back (error 0700-8004) although nothing is stuck, and the print waits for a tap on Resume. This taps it after 30 seconds, twice at most. Not when another error is showing, the bed has cooled, or the fire alarm is on.
+- **`backup`**: if an identical spool is loaded, it makes sure the printer's own Filament Backup is switched on.
+
+A spool can also jam at its very end, where Filament Backup can't help. For a job that needs more than one spool, plan the change before you print:
+
+```bash
+python3 -m spark_printer.spool_swap job.gcode.3mf --has 270 --backup 1000
+```
+
+It has Bambu Studio on your computer slice the job again with a change to the second spool while the first still has 50 g on it, then checks that nothing else changed. For files sliced in Bambu Studio with one filament. It doesn't send anything to the printer.
 
 ## Use your own printer
 
@@ -41,15 +96,26 @@ To open it on your phone, start it with `python3 server.py --lan`. It prints an 
 ## What it can't do
 
 - It doesn't slice, send, start or cancel prints. Use your slicer and the printer's screen for that.
-- The six buttons and sliders are the only commands it knows. There is no way to send raw G-code through it.
+- Pause, resume, speed, fans, light and Filament Backup are the only commands it knows. There is no way to send raw G-code through it.
 - A spool without a Bambu chip shows no amount, because the printer doesn't know it either.
 - The time left is the printer's own number.
 
 ## How far it is tested
 
-We use a bigger version of this at home with a P2S. This public version is a clean rewrite. It was checked against a pretend printer (status, buttons, camera, files, wrong code, lost connection) and against reports recorded from a P2S. It has not yet run a live printer of any model. If yours does something odd, open an issue, and leave your serial number and access code out of it.
+We use a bigger version of this at home with a P2S. This public version is a clean rewrite. It has not yet run a live printer of any model, a real plug or a live microphone.
 
-The printer signs its own certificate, so the app can't prove it is talking to your printer and not to something pretending to be it. While the video camera is on, the access code is visible in this computer's process list. Run it on a computer and network you trust.
+| | At home | This version |
+|---|---|---|
+| Status, buttons, camera | Every day | Pretend printer, and reports recorded from a P2S |
+| Fire watch | Running; has never had a real fire | Pretend plugs, made-up runaways and alarms |
+| Smoke ear | Recognizes a recording of our real alarm's test button | The same answer as ours on 28 recordings: that alarm at several volumes with fan noise mixed in, made-up sounds, and 20 minutes of a normal room without a false alarm. Both miss an alarm that is drowned out by noise |
+| Auto-resume | Running; no false jam has come up since | Replays of what happened on a P2S |
+| Planned spool change | One real 12-hour print | The same layer and grams as that print, sliced with Bambu Studio 2.7 |
+| Riser | Printed and installed on one P2S; never set off | The same parts |
+
+If yours does something odd, open an issue, and leave your serial number and access code out of it.
+
+The printer signs its own certificate, so the app can't prove it is talking to your printer and not to something pretending to be it. While the video camera is on, the access code is visible in this computer's process list, and so is a password in the `ear` address. Run it on a computer and network you trust.
 
 ```bash
 python3 -m unittest discover tests
