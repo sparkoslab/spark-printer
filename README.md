@@ -14,7 +14,7 @@ cd spark-printer
 python3 server.py
 ```
 
-Open <http://localhost:8331>. Python 3.9 or newer is all it needs.
+Open <http://localhost:8331>. Python 3.9 or newer is all it needs. If that port is taken, add `--port 18331`.
 
 ## What it does
 
@@ -32,7 +32,7 @@ Open <http://localhost:8331>. Python 3.9 or newer is all it needs.
 
 1. On the printer's screen turn on **LAN Only**, then **Developer Mode**. The app's own guide shows where they are on each model.
 2. Copy `config.example.json` to `config.json` and fill in the printer's address, serial number and access code. All three are on the printer's screen.
-3. Start `python3 server.py` again.
+3. Start `python3 server.py` again. To go back to the demo printer, add `--demo`.
 
 X1, P2S and H2 printers send video, so this computer also needs [ffmpeg](https://ffmpeg.org/). P1 and A1 printers don't need it.
 

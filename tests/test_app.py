@@ -34,6 +34,7 @@ def start(test, lan=False, config=None):
 class Locks(unittest.TestCase):
     def ask(self, method, path, body=None, **headers):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        self.addCleanup(c.close)
         c.request(method, path, json.dumps(body) if body is not None else None, {k.replace("_", "-"): v for k, v in headers.items()})
         r = c.getresponse()
         return r.status, r.read()
@@ -49,6 +50,11 @@ class Locks(unittest.TestCase):
         for bad in ({"do": "stop"}, {"do": "speed", "value": [1]}, {"do": ["pause"]}, {}):
             self.assertEqual(self.ask("POST", "/api/command", bad, X_Spark="1")[0], 400, bad)
         self.assertEqual(json.loads(self.ask("POST", "/api/command", {"do": "pause"}, X_Spark="1")[1])["state"], "paused")
+
+    def test_busy_port(self):
+        app, self.port = start(self)
+        with self.assertRaisesRegex(SystemExit, "Can't use port %d .*--port 8331" % self.port):
+            web.start(app, argparse.Namespace(port=self.port, lan=False, host_name=[]), "")
 
     def test_key(self):
         app, self.port = start(self, lan=True)
