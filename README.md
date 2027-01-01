@@ -1,6 +1,8 @@
 # Spark Printer
 
-Watch, steer and guard a Bambu Lab printer from your own computer, with the cloud switched off. No account, no app store, nothing to install besides Python.
+Watch, steer and guard a Bambu Lab printer from your own computer, with the cloud switched off.
+
+No account and no app store. It talks only to addresses on your own network. The demo needs Python and nothing else.
 
 ![Spark Printer](docs/desktop.jpg)
 
@@ -113,8 +115,6 @@ We use a bigger version of this at home with a P2S. This public version is a cle
 | Planned spool change | One real 12-hour print | The same layer and grams as that print, sliced with Bambu Studio 2.7 |
 | Riser | Printed and installed on one P2S; never set off | The same parts |
 
-If yours does something odd, open an issue, and leave your serial number and access code out of it.
-
 The printer signs its own certificate, so the app can't prove it is talking to your printer and not to something pretending to be it. While the video camera is on, the access code is visible in this computer's process list, and so is a password in the `ear` address. Run it on a computer and network you trust.
 
 ```bash
@@ -122,5 +122,22 @@ python3 -m unittest discover tests
 ```
 
 The browser tests also need `pip install playwright` and `playwright install chromium`; without them they are skipped.
+
+## Part of Spark OS
+
+It works alone, and with the other [Spark OS Lab](https://sparkoslab.github.io) apps: `spark-os install printer`.
+
+| | |
+|---|---|
+| **Start here** | [Spark OS](https://github.com/sparkoslab/spark-os): one command and one page for everything below |
+| **Home** | [Home](https://github.com/sparkoslab/spark-home) lights, plugs, climate · [Cams](https://github.com/sparkoslab/spark-security-cams) every camera on one page · [Eye](https://github.com/sparkoslab/sparks-eye) weather, earthquakes and aircraft on one map · [VPN](https://github.com/sparkoslab/spark-vpn) a private way into your home |
+| **AI** | [Voice](https://github.com/sparkoslab/spark-voice) talk to your own model · [Cortex](https://github.com/sparkoslab/spark-cortex) one memory for every model · [Room](https://github.com/sparkoslab/spark-room) agents that settle objections before they act · [Switch](https://github.com/sparkoslab/spark-switch) one address for all your models |
+| **Every day** | [Orders](https://github.com/sparkoslab/spark-orders) deliveries from your own mailbox · [GPS](https://github.com/sparkoslab/spark-gps) maps and directions that work offline · [Auto](https://github.com/sparkoslab/spark-auto) your car in 3D · [Stream](https://github.com/sparkoslab/spark-stream) your own films and music · [Remote](https://github.com/sparkoslab/spark-remote) your phone as a trackpad |
+| **3D printing** | [Printer](https://github.com/sparkoslab/spark-printer) watch and steer a Bambu Lab printer · [Glow](https://github.com/sparkoslab/spark-gridfinity-glow) drawers that light up · [Labels](https://github.com/sparkoslab/spark-labels) two-color drawer labels · [AMS Stacker](https://github.com/sparkoslab/spark-ams-stacker) two AMS units over a P2S |
+| **Build it** | [Glass Orb V1](https://github.com/sparkoslab/spark-orb-v1) a glass orb for your desk · [Dual Rack](https://github.com/sparkoslab/spark-dual-rack) a tower for two small AI computers |
+
+Found it useful? A star helps other people find it. Something broken? [Open an issue](https://github.com/sparkoslab/spark-printer/issues), and leave your serial number and access code out of it.
+
+## License
 
 MIT. The camera pictures in the demo are 3D renders. Not made by or connected with Bambu Lab.
