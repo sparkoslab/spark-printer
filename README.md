@@ -4,6 +4,8 @@ Watch, steer and guard a Bambu Lab printer from your own computer, with the clou
 
 No account and no app store. It talks only to addresses on your own network. The demo needs Python and nothing else.
 
+**[Try it in your browser](https://sparkoslab.github.io/demo/printer/)**, nothing to install: a made-up printer. Pause it, jam it, set off a pretend smoke alarm.
+
 ![Spark Printer](docs/desktop.jpg)
 
 ## Try it in three commands
@@ -87,6 +89,8 @@ python3 -m spark_printer.spool_swap job.gcode.3mf --has 270 --backup 1000
 
 It has Bambu Studio on your computer slice the job again with a change to the second spool while the first still has 50 g on it, then checks that nothing else changed. For files sliced in Bambu Studio with one filament. It doesn't send anything to the printer.
 
+Printer stopped with a longer code? [Look up 75 Bambu Lab fault codes in plain words](https://sparkoslab.github.io/guides/bambu-lab-fault-codes/).
+
 ## Use your own printer
 
 1. On the printer's screen turn on **LAN Only**, then **Developer Mode**. The app's own guide shows where they are on each model.
@@ -121,9 +125,10 @@ The printer signs its own certificate, so the app can't prove it is talking to y
 
 ```bash
 python3 -m unittest discover tests
+python3 tools/web_demo/build.py out/     # rebuild the browser demo (needs Pillow)
 ```
 
-The browser tests also need `pip install playwright` and `playwright install chromium`; without them they are skipped.
+The browser tests also need `pip install playwright` and `playwright install chromium`; without them they are skipped. `tests/test_web_demo.py` asks the browser demo and the real server the same questions and compares the answers. It needs Node and Pillow.
 
 ## Part of Spark OS
 
