@@ -62,6 +62,8 @@ class Locks(unittest.TestCase):
         app, self.port = start(self)
         with self.assertRaisesRegex(SystemExit, "Can't use port %d .*--port 8331" % self.port):
             web.start(app, argparse.Namespace(port=self.port, lan=False, host_name=[]), "")
+        with self.assertRaisesRegex(SystemExit, "Can't use port 99999 .*65535.*--port"):
+            web.start(app, argparse.Namespace(port=99999, lan=False, host_name=[]), "")
 
     def test_key(self):
         app, self.port = start(self, lan=True)
