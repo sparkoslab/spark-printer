@@ -20,9 +20,11 @@ cd spark-printer
 python3 server.py
 ```
 
-Open <http://localhost:8331>. Python 3.9 or newer and git are all it needs. If that port is taken, add `--port 18331`.
+Open <http://localhost:8331>. Python 3.9 or newer and git are all it needs. On Windows, type `py` where it says `python3`. If that port is taken, add `--port 18331`.
 
-> **Tried:** the demo, on a Mac (Python 3.9) and in a bare Linux container (Python 3.14), clicked through in Chromium and in WebKit, the engine Safari uses. **Not proven yet:** a live printer of any model, a real smart plug, a real smoke alarm, a real phone, Windows.
+> **Tested on Windows and Linux by GitHub's machines** on January 2, 2027, with Python 3.9 and 3.15 ([the run](https://github.com/sparkoslab/spark-printer/actions/runs/53331546750)): the commands above word for word, the page, Ctrl-C and the app's own tests, except those that need a browser, an extra package or another system. It happens again after every change. On macOS so far only on our own Mac, with Python 3.9 and 3.14.
+>
+> **Tried:** the demo, on a Mac (Python 3.9) and in a bare Linux container (Python 3.14), clicked through in Chromium and in WebKit, the engine Safari uses. **Not proven yet:** a live printer of any model, a real smart plug, a real smoke alarm, a real phone, a person at a real Windows computer.
 
 ## What it does
 
