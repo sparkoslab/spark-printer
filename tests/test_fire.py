@@ -1,6 +1,7 @@
 """Fire watch: made-up alarms, runaways and plugs. Nothing real is switched off."""
 import http.server
 import json
+import socket
 import sys
 import tempfile
 import threading
@@ -11,6 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from spark_printer import demo, fire_safety
 from spark_printer.bambu import view
+
+socket.getfqdn = lambda name="": name                       # Python's web server asks the network for this computer's name first, 35 seconds on GitHub's Macs
 
 
 class FakePlug(http.server.ThreadingHTTPServer):
@@ -103,6 +106,23 @@ class Alarm(Case):
         w.trip("Smoke alarm: hallway")
         self.until(lambda: w.alarm["power"] == "off")
         self.assertFalse(srv.on)
+
+    def test_an_alarm_during_the_last_moments_of_a_cut(self):
+        """The plug has just said "off"; the power comes back and a new alarm calls before the first cut is done."""
+        srv, plug = self.plug()
+        w = fire_safety.FireWatch(plug)
+        result, calls = w.result, []
+
+        def late(power, error):
+            result(power, error)
+            if not calls:
+                calls.append(1)
+                w.alarm, srv.on = None, True
+                w.trip("Smoke alarm: hallway again")
+                time.sleep(.3)                                  # the new call finds the first one still busy
+        w.result = late
+        w.trip("Smoke alarm: hallway")
+        self.until(lambda: not srv.on and w.alarm["power"] == "off")
 
     def test_says_so_when_it_fails(self):
         _, plug = self.plug(sticks=True)

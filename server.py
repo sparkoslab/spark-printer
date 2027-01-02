@@ -251,7 +251,7 @@ def main():
     args = p.parse_args()
     f = ROOT / "config.json"
     try:
-        config = json.loads(f.read_text()) if f.exists() and not args.demo else None
+        config = json.loads(f.read_text(encoding="utf-8-sig")) if f.exists() and not args.demo else None             # -sig, because Notepad can put a mark in front
     except ValueError as e:
         raise SystemExit("config.json is not valid JSON: %s" % e) from None
     data = ROOT / "data"

@@ -78,7 +78,7 @@ PATCH = {   # file -> (old text, new text, how many times) or (first words, last
 AFTER = f"""<footer class="after">
   <section><h2>What you are looking at</h2><p>The real app's page on a pretend printer, ten times faster than life. Refresh to start the print over.</p><p>There is no Stop button because the app has none. It watches, pauses and resumes; you stop a print on the printer.</p></section>
   <section><h2>What is not proven yet</h2><p>This version has not run a live printer of any model, a real smart plug or a real smoke alarm. We use a bigger version at home with a P2S.</p></section>
-  <section><h2>Use it with your own printer</h2><p>Free, and it talks only to addresses on your own network. It needs a Mac or Linux computer with Python. If you like it, a star on GitHub helps other people find it.</p><a class="btn primary" href="{REPO}#try-it-in-three-commands" target="_blank" rel="noopener">How to install it</a></section>
+  <section><h2>Use it with your own printer</h2><p>Free, and it talks only to addresses on your own network. It needs a Windows, Mac or Linux computer with Python. If you like it, a star on GitHub helps other people find it.</p><a class="btn primary" href="{REPO}#try-it-in-three-commands" target="_blank" rel="noopener">How to install it</a></section>
   <p class="small">This page stores nothing and sends nothing. The camera pictures are 3D renders. Not made by or connected with Bambu Lab. <a href="/">Spark OS Lab</a> · <a href="LICENSE.txt">Free for personal use</a> · <a href="/licensing/">Commercial license</a></p>
 </footer>
 """

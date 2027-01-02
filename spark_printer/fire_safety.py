@@ -71,7 +71,7 @@ class Plug:
 class FireWatch:
     def __init__(self, plug=None, file=None):
         self.plug, self.file = plug, file
-        self.lock, self.cutting = threading.RLock(), threading.Lock()
+        self.lock, self.cutting, self.called = threading.RLock(), threading.Lock(), False
         self.recent = {}
         self.history, self.heard = [], 0           # (time, nozzle, bed, chamber, nozzle target, bed target)
         self.alarm, self.events = None, []
@@ -129,6 +129,7 @@ class FireWatch:
                 self.note(why, "bad", now)
             self.history = []                      # if the power comes back, the temperatures get a fresh look
         if auto:
+            self.called = True
             threading.Thread(target=self.cut, daemon=True).start()
 
     def cut(self, retry=RETRY_S):
@@ -136,6 +137,7 @@ class FireWatch:
         if not self.cutting.acquire(blocking=False):
             return False                           # already at it
         try:
+            self.called = False
             until, wait, was_on = time.time() + retry, 1.0, self.plug_state.get("on", True)
             while True:
                 try:
@@ -157,6 +159,8 @@ class FireWatch:
                 wait = min(wait * 2, 15)
         finally:
             self.cutting.release()
+            if self.called:               # an alarm came in during the last moments: it gets its own cut
+                threading.Thread(target=self.cut, daemon=True).start()
 
     def result(self, power, error):
         with self.lock:

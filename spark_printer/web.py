@@ -20,6 +20,7 @@ import sys
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 
 CSP = ("default-src 'self'; img-src 'self' data: blob:%s; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
        "worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
@@ -254,6 +255,10 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = sys.platform != "win32"             # on Windows this would let two programs share a port
     request_queue_size = 128
+
+    def server_bind(self):
+        TCPServer.server_bind(self)                          # the usual one also asks the network for this computer's name, which took 35 seconds on a Mac
+        self.server_name, self.server_port = "localhost", self.server_address[1]
 
     def handle_error(self, request, client_address):
         if not isinstance(sys.exc_info()[1], OSError):       # a cut line is everyday business, not worth a page of text
