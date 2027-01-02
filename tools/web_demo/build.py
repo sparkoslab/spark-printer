@@ -21,7 +21,7 @@ import server  # noqa: E402
 from spark_printer import ams_guard, bambu, demo, fire_safety  # noqa: E402
 
 REPO, SITE, URL = "https://github.com/sparkoslab/spark-printer", "https://sparkoslab.github.io/", "https://sparkoslab.github.io/demo/printer/"
-SAY = "Made-up printer, running only in your browser. Nothing real is connected."
+SAY = "Made-up printer, nothing real is connected. Try Pause, the lamp or a fan."
 TITLE = "Try Spark Printer in Your Browser: a Bambu Lab Demo"
 ABOUT = "Pause a made-up print, change its speed, fans and light, and set off a pretend smoke alarm. Nothing to install, no account, nothing connected."
 HOST = "PRINTER-ADDRESS"                                   # the real server's demo gives an example address here, which could pass for a real one
