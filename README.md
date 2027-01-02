@@ -147,9 +147,11 @@ It works alone, and with the other [Spark OS Lab](https://sparkoslab.github.io) 
 
 Found it useful? A star helps other people find it. Something broken? [Open an issue](https://github.com/sparkoslab/spark-printer/issues), and leave your serial number and access code out of it.
 
+**Want more zero-support workshop prints and tracking sheets?** See our [homelab & desk 3D print packs](https://sparkoslab.github.io/prints/), the printable [3D Print Log Book](https://sparkoslab.github.io/kits/#log-book), and all [Spark OS Lab Field Guides & Kits](https://sparkoslab.github.io/kits/).
+
 ## License
 
-**Free for personal use**: your home, your home lab, learning and hobby projects, under the [PolyForm Noncommercial License 1.0.0](LICENSE). **If you use it to make money, you need a paid license**: [what counts, and how to get one](COMMERCIAL_LICENSE.md).
+**Free for personal use**: your home, your home lab, learning and hobby projects, under the [PolyForm Noncommercial License 1.0.0](LICENSE). **If you use it to make money, you need a paid license**: [what counts, and how to get one](COMMERCIAL_LICENSE.md) ([sparkoslab.github.io/licensing](https://sparkoslab.github.io/licensing/)).
 
 Everything up to commit [`6473ed4`](https://github.com/sparkoslab/spark-printer/tree/6473ed4) came out under MIT, and those copies stay MIT.
 
