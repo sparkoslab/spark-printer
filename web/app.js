@@ -148,12 +148,18 @@ $('#cut').onclick = () => { if (Date.now() < sure) { sure = 0; safety({ do: 'cut
 $('#tries').onclick = e => { const b = e.target.closest('button'); if (b) safety({ do: b.dataset.do }).then(load); };
 setInterval(() => { if (!document.hidden && !$('#safety').hidden) safety(); }, 1000);
 
-$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b) return;
-  for (const x of $('#tabs').children) x.setAttribute('aria-selected', x === b);
-  $('#now').hidden = b.dataset.tab !== 'now'; $('#private').hidden = b.dataset.tab !== 'private'; $('#safety').hidden = b.dataset.tab !== 'safety'; if (b.dataset.tab === 'safety') safety(); if (b.dataset.tab === 'private') guide().catch(x => toast(x.message)); watch(); scrollTo(0, 0); };
+const TABS = ['now', 'safety', 'private'];
+function tab(t) {
+  for (const x of $('#tabs').children) x.setAttribute('aria-selected', x.dataset.tab === t);
+  for (const x of TABS) $('#' + x).hidden = x !== t;
+  if (t === 'safety') safety(); if (t === 'private') guide().catch(x => toast(x.message)); watch(); scrollTo(0, 0);
+}
+const here = () => TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'now';      /* each tab has its own address, so Back and a refresh work */
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.tab === here()) return; history.pushState(null, '', '#' + b.dataset.tab); tab(b.dataset.tab); };
+addEventListener('popstate', () => tab(here()));
 
 async function load() {
   try { s = await ask('api/status'); } catch { s = { ...s, online: false, error: 'the Spark Printer server stopped' }; }
   draw(); watch();
 }
-load(); setInterval(() => { if (!document.hidden) load(); }, 2000);
+load().then(() => tab(here())); setInterval(() => { if (!document.hidden) load(); }, 2000);

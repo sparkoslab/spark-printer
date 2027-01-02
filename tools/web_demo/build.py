@@ -47,16 +47,6 @@ def facts():
 
 
 # ---------- what is different from the app ----------
-TABS = """const TABS = ['now', 'safety', 'private'];
-function tab(t) {
-  for (const x of $('#tabs').children) x.setAttribute('aria-selected', x.dataset.tab === t);
-  for (const x of TABS) $('#' + x).hidden = x !== t;
-  if (t === 'safety') safety(); if (t === 'private') guide().catch(x => toast(x.message)); watch(); scrollTo(0, 0);
-}
-const here = () => TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'now';      /* each tab has its own address, so Back and a refresh work */
-$('#tabs').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.tab === here()) return; history.pushState(null, '', '#' + b.dataset.tab); tab(b.dataset.tab); };
-addEventListener('popstate', () => tab(here()));
-"""
 CAMERA = """function watch() {
   const want = !document.hidden && s.camera && s.online && !$('#now').hidden;
   if (want === watching) return;
@@ -69,8 +59,7 @@ pic.onload = () => { $('#nopic').hidden = true; };
 """
 PATCH = {   # file -> (old text, new text, how many times) or (first words, last words, new text): everything from the first up to the last
     "app.js": [
-        ("await fetch(path,", "await DEMO.ask(path,", 1), ("'api/plate.png?' + Date.now()", "'plate.webp'", 1), ("function watch() {", "document.addEventListener('visibilitychange'", CAMERA), ("$('#tabs').onclick = e =>", "async function load() {", TABS + "\n"),
-        ("load(); setInterval(", "load().then(() => tab(here())); setInterval(", 1),
+        ("await fetch(path,", "await DEMO.ask(path,", 1), ("'api/plate.png?' + Date.now()", "'plate.webp'", 1), ("function watch() {", "document.addEventListener('visibilitychange'", CAMERA),
         # nobody may take the pretend alarm for a real one
         ("'FIRE ALARM · Spark Printer' : 'Spark Printer'", "'Pretend alarm · Spark Printer demo' : %s" % json.dumps(TITLE), 1),
         ("'. Go and look, and call the fire department if there is a fire.'", "'. This is pretend: there is no fire. With a real printer: go and look, and call the fire department if there is a fire.'", 1),
