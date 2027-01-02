@@ -1,6 +1,6 @@
 # Spark Printer
 
-[![License: free for personal use](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-blue)](LICENSE) [![Commercial use: paid license](https://img.shields.io/badge/commercial_use-paid_license-orange)](COMMERCIAL_LICENSE.md)
+[![CI](https://github.com/sparkoslab/spark-printer/actions/workflows/ci.yml/badge.svg)](https://github.com/sparkoslab/spark-printer/actions/workflows/ci.yml) [![License: free for personal use](https://img.shields.io/badge/license-PolyForm_Noncommercial_1.0.0-blue)](LICENSE) [![Commercial use: paid license](https://img.shields.io/badge/commercial_use-paid_license-orange)](COMMERCIAL_LICENSE.md)
 
 Watch, steer and guard a Bambu Lab printer from your own computer, with the cloud switched off.
 
