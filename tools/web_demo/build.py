@@ -79,7 +79,7 @@ AFTER = f"""<footer class="after">
   <section><h2>What you are looking at</h2><p>The real app's page on a pretend printer, ten times faster than life. Refresh to start the print over.</p><p>There is no Stop button because the app has none. It watches, pauses and resumes; you stop a print on the printer.</p></section>
   <section><h2>What is not proven yet</h2><p>This version has not run a live printer of any model, a real smart plug or a real smoke alarm. We use a bigger version at home with a P2S.</p></section>
   <section><h2>Use it with your own printer</h2><p>Free, and it talks only to addresses on your own network. It needs a Mac or Linux computer with Python. If you like it, a star on GitHub helps other people find it.</p><a class="btn primary" href="{REPO}#try-it-in-three-commands" target="_blank" rel="noopener">How to install it</a></section>
-  <p class="small">This page stores nothing and sends nothing. The camera pictures are 3D renders. Not made by or connected with Bambu Lab. <a href="/">Spark OS Lab</a> · <a href="LICENSE.txt">MIT License</a></p>
+  <p class="small">This page stores nothing and sends nothing. The camera pictures are 3D renders. Not made by or connected with Bambu Lab. <a href="/">Spark OS Lab</a> · <a href="LICENSE.txt">Free for personal use</a> · <a href="/licensing/">Commercial license</a></p>
 </footer>
 """
 NOSCRIPT = '<noscript><p class="glass">The demo needs JavaScript. <a href="%s">The app\'s page on GitHub</a> has pictures of every screen.</p></noscript>\n' % REPO
@@ -131,7 +131,7 @@ def build(out):
     shutil.copyfile(ROOT / "web/icon.svg", out / "icon.svg")
     shutil.copyfile(ROOT / "LICENSE", out / "LICENSE.txt")                                # .txt, or a browser downloads it instead of showing it
     shutil.copyfile(HERE / "card.jpg", out / "card.jpg")
-    note = "/* Made by tools/web_demo/build.py in %s. Don't edit this copy. MIT License. */\n" % REPO
+    note = "/* Made by tools/web_demo/build.py in %s. Don't edit this copy. Free for personal use: PolyForm Noncommercial 1.0.0. */\n" % REPO
     app = "const DEMO_DATA = %s;\n%s%s" % (json.dumps(d, ensure_ascii=False, separators=(",", ":")), (HERE / "demo.js").read_text(encoding="utf-8"), patched("app.js"))
     for word in ("localStorage", "sessionStorage", "indexedDB", "document.cookie", "sendBeacon", "XMLHttpRequest", "WebSocket", "fetch(", "getUserMedia", "192.168."):
         assert word not in app, "the demo must not contain " + word

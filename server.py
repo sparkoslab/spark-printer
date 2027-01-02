@@ -170,15 +170,7 @@ class App:
 
 def alarm_key(data):
     """The key a smoke detector calls with; made once and kept."""
-    f = data / "alarm_key" if data else None
-    if f and f.exists():
-        return f.read_text().strip()
-    key = secrets.token_urlsafe(18)
-    if f:
-        f.parent.mkdir(parents=True, exist_ok=True)
-        f.touch(0o600)
-        f.write_text(key)
-    return key
+    return web.kept_key(data / "alarm_key") if data else secrets.token_urlsafe(18)
 
 
 def at_home(host, what):

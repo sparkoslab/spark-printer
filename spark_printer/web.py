@@ -13,6 +13,7 @@ import hmac
 import ipaddress
 import json
 import mimetypes
+import os
 import secrets
 import socket
 import sys
@@ -25,6 +26,8 @@ CSP = ("default-src 'self'; img-src 'self' data: blob:%s; style-src 'self' 'unsa
 MIME = {".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".html": "text/html; charset=utf-8",
         ".json": "application/json", ".svg": "image/svg+xml", ".pbf": "application/x-protobuf", ".pmtiles": "application/octet-stream",
         ".webmanifest": "application/manifest+json"}
+
+COOKIE = "spark_printer_key"                               # browsers share cookies between ports, so every Spark app needs its own name
 
 
 class Error(Exception):
@@ -81,10 +84,11 @@ class App:
         for prefix in sorted(self.folders, key=len, reverse=True):
             if path.startswith(prefix):
                 root = self.folders[prefix]
-                f = (root / (path[len(prefix):].lstrip("/") or "index.html")).resolve()
-                if f.is_relative_to(root) and f.is_file():
-                    return f
-                return None
+                try:
+                    f = (root / (path[len(prefix):].lstrip("/") or "index.html")).resolve()
+                    return f if f.is_relative_to(root) and f.is_file() else None
+                except (OSError, ValueError):                # a name no file can have: too long, or with a zero byte in it
+                    return None
         return None
 
 
@@ -93,6 +97,7 @@ def make_handler(app):
         protocol_version = "HTTP/1.1"
         server_version = app.name
         sys_version = ""
+        timeout = 60                                         # seconds a line may sit there unused. A browser simply opens another one
 
         def log_message(self, *a):
             pass
@@ -127,17 +132,21 @@ def make_handler(app):
                 return False
             if app.key is None:
                 return True
-            cookie = dict(p.strip().split("=", 1) for p in (self.headers.get("Cookie") or "").split(";") if "=" in p).get("key", "")
+            jar = dict(p.strip().split("=", 1) for p in (self.headers.get("Cookie") or "").split(";") if "=" in p)
+            cookie = jar.get(COOKIE) or jar.get("key", "")   # "key" is what versions before January 2027 used
             if hmac.compare_digest(cookie.encode(), app.key.encode()):
                 return True
             if hmac.compare_digest((query.get("k", [""])[0]).encode(), app.key.encode()):
-                self.send(303, b"", "text/plain", [("Location", "./"), ("Set-Cookie", "key=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000" % app.key)])
+                self.send(303, b"", "text/plain", [("Location", "./"), ("Set-Cookie", "%s=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000" % (COOKIE, app.key))])
                 return False
             self.fail(401, "open the full address printed when the app started (it carries the key)")
             return False
 
         def run(self, method):
-            u = urllib.parse.urlsplit(self.path)
+            try:
+                u = urllib.parse.urlsplit(self.path)
+            except ValueError:
+                return self.fail(400, "bad address")
             path, query = urllib.parse.unquote(u.path), urllib.parse.parse_qs(u.query)
             if path in app.keys and method in ("GET", "POST"):
                 return self.by_key(method, path, query)
@@ -155,7 +164,8 @@ def make_handler(app):
                     return self.fail(413, "too big")
                 try:
                     body = json.loads(self.rfile.read(n) or b"{}")
-                except ValueError:
+                    json.dumps(body, ensure_ascii=False).encode()          # half an emoji can't be saved or sent back, so it stops here
+                except (ValueError, RecursionError):
                     return self.fail(400, "not JSON")
                 if not isinstance(body, dict):
                     return self.fail(400, "expected a JSON object")
@@ -226,7 +236,7 @@ def make_handler(app):
         def safely(self, method):
             try:
                 self.run(method)
-            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+            except OSError:                                  # the browser went away, or said nothing for too long
                 self.close_connection = True
 
         def do_GET(self):
@@ -242,7 +252,12 @@ def make_handler(app):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    allow_reuse_address = sys.platform != "win32"             # on Windows this would let two programs share a port
     request_queue_size = 128
+
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], OSError):       # a cut line is everyday business, not worth a page of text
+            super().handle_error(request, client_address)
 
 
 def add_arguments(p, port):
@@ -264,15 +279,35 @@ def lan_address():
         s.close()
 
 
+def taken(port):
+    """Is somebody already answering there? Asked first, because macOS and Windows sometimes let two programs share one port."""
+    try:
+        socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
+        return True
+    except (OSError, OverflowError):
+        return False
+
+
+def kept_key(f):
+    """The key in this file, made once and readable only by you. An empty or cut-off file (a full disk, a crash) gets a new key, because an
+    empty key would let everybody in."""
+    f = Path(f)
+    key = f.read_text(errors="replace").strip() if f.exists() else ""
+    if len(key) < 16:
+        key, new = secrets.token_urlsafe(18), f.with_name(f.name + ".new")
+        f.parent.mkdir(parents=True, exist_ok=True)
+        with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as fh:
+            fh.write(key)
+        os.replace(new, f)
+    return key
+
+
 def start(app, args, data_dir):
     app.hosts.update(h.lower() for h in args.host_name)
     if args.lan:
-        f = Path(data_dir) / "key"
-        f.parent.mkdir(parents=True, exist_ok=True)
-        if not f.exists():
-            f.write_text(secrets.token_urlsafe(18))
-            f.chmod(0o600)
-        app.key = f.read_text().strip()
+        app.key = kept_key(Path(data_dir) / "key")
+    if args.port and taken(args.port):
+        raise SystemExit("Can't use port %d (%s). Try: python3 server.py --port %d" % (args.port, "already in use", 18331 if args.port == 8331 else 8331))
     try:
         srv = Server(("0.0.0.0" if args.lan else "127.0.0.1", args.port), make_handler(app))
     except (OSError, OverflowError) as e:
